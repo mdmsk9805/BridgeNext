@@ -36,4 +36,4 @@ jobs:
           VN=$(grep -o 'baseVersionName = "[^"]*"' build.gradle | cut -d'"' -f2)
           cp "$APK" BridgeNext-$VN-next.apk
           git archive --format=zip -o BridgeNext-source.zip HEAD
-          gh release create md1 BridgeNext-$VN-next.apk BridgeNext-source.zip --title "Bridge Next $VN (md1)" --notes "Renamed build of Shizuku-Next (Apache-2.0) by rushiranpise, itself based on Shizuku by RikkaApps. Only the app name and update source changed; package name stays moe.shizuku.privileged.api so other apps still find it. Original: https://github.com/rushiranpise/Shizuku-Next"
+          gh release create md2 BridgeNext-$VN-next.apk BridgeNext-source.zip --title "Bridge Next $VN (md2)" --notes "Re-signed with rotated mdmsk key (2 Dec 2026); uninstall any md1 build before installing. Renamed build of Shizuku-Next (Apache-2.0) by rushiranpise, itself based on Shizuku by RikkaApps. Only the app name and update source changed; package name stays moe.shizuku.privileged.api so other apps still find it. Original: https://github.com/rushiranpise/Shizuku-Next"
