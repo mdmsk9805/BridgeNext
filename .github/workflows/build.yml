@@ -1,0 +1,39 @@
+name: Build Bridge Next
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Rename (app name, update source)
+        run: |
+          sed -i 's#<string name="app_name" translatable="false">Shizuku-Next</string>#<string name="app_name" translatable="false">Bridge Next</string>#' manager/src/main/res/values/strings.xml
+          sed -i 's#repos/rushiranpise/Shizuku-Next/releases#repos/mdmsk9805/BridgeNext/releases#' manager/src/main/java/moe/shizuku/manager/utils/UpdateHelper.kt
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/mdmsk-apps.jks"
+          printf 'KEYSTORE_FILE=%s\nKEYSTORE_PASSWORD=%s\nKEYSTORE_ALIAS=mdmsk\nKEYSTORE_ALIAS_PASSWORD=%s\n' "$RUNNER_TEMP/mdmsk-apps.jks" "$KS_PASS" "$KS_PASS" > signing.properties
+      - name: Accept SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build
+        run: sh ./gradlew --no-daemon :manager:assembleRelease
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls manager/build/outputs/apk/release/*.apk | head -1)
+          VN=$(grep -o 'baseVersionName = "[^"]*"' build.gradle | cut -d'"' -f2)
+          cp "$APK" BridgeNext-$VN-next.apk
+          git archive --format=zip -o BridgeNext-source.zip HEAD
+          gh release create md2 BridgeNext-$VN-next.apk BridgeNext-source.zip --title "Bridge Next $VN (md2)" --notes "Re-signed with rotated mdmsk key (2 Dec 2026); uninstall any md1 build before installing. Renamed build of Shizuku-Next (Apache-2.0) by rushiranpise, itself based on Shizuku by RikkaApps. Only the app name and update source changed; package name stays moe.shizuku.privileged.api so other apps still find it. Original: https://github.com/rushiranpise/Shizuku-Next"
